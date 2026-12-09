@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Sign In — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  </head>
+  <body class="auth-page">
+    <input type="checkbox" id="theme" hidden />
+
+    <header class="auth-bar">
+      <a class="auth-brand" href="{{ url_for('auth.login') }}">
+        <span class="logo"><img src="{{ url_for('static', filename='img/acs-logo.png') }}" alt="" onerror="this.remove()"><b>ACS</b></span>
+        <span>
+          <b>ACS Appointments</b>
+          <small>CvSU Bacoor City Campus</small>
+        </span>
+      </a>
+      <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+    </header>
+
+    <main class="auth-grid">
+      <section class="auth-intro">
+        <p class="eyebrow">Association of Computer Studies</p>
+        <h1>Student Organization Appointment System</h1>
+        <p class="lead">Book enrollment advising with authorized ACS officers: no lines, no guessing.</p>
+      </section>
+
+      <section class="card auth-card">
+        <h2>Welcome back</h2>
+        <p class="mu">Sign in with your Student or ACS Officer account.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="badge tone {% if category == 'success' %}emerald{% elif category == 'info' %}sky{% else %}rose{% endif %} flash">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="POST" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="l">Username
+            <input class="in" type="text" name="username" placeholder="e.g. jmituda or ofc_pacetes" autocomplete="username" required>
+          </label>
+          <label class="l">Password
+            <span class="pw-wrap">
+              <input class="in" type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="pw-eye" aria-label="Show password" data-pw="password">Show</button>
+            </span>
+          </label>
+          <button class="btn btn-p w auth-submit" type="submit">Sign in</button>
+        </form>
+
+        <p class="auth-alt">New CS student? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>
+      </section>
+
+      <details class="auth-steps" id="auth-more">
+        <summary>How it works <span>01–04</span></summary>
+        <h2>How it works</h2>
+        <ol class="steps4">
+          <li><span>01</span><b>Browse</b><p>See open times from ACS officers.</p></li>
+          <li><span>02</span><b>Book</b><p>Pick a time and tell us your concern.</p></li>
+          <li><span>03</span><b>Get approved</b><p>An officer confirms your appointment.</p></li>
+          <li><span>04</span><b>Track</b><p>Follow updates in My Appointments.</p></li>
+        </ol>
+        <div class="scope">
+          <b>Scope notice</b>
+          <p>For pre-enrollment advising, checklist verification and inquiries only. Official enrollment, tuition billing and grading are not handled here.</p>
+        </div>
+      </details>
+    </main>
+
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+      (function () {
+        const more = document.getElementById('auth-more');
+        const wide = window.matchMedia('(min-width: 900px)');
+        function sync() { if (wide.matches) more.open = true; }
+        sync(); wide.addEventListener('change', sync);
+      })();
+      document.querySelectorAll('[data-pw]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const p = document.getElementById(b.dataset.pw);
+          const show = p.type === 'password';
+          p.type = show ? 'text' : 'password';
+          b.textContent = show ? 'Hide' : 'Show';
+          b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+      });
+    </script>
+  </body>
+</html>

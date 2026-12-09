@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Dashboard — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="student">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n on" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('student.schedule') }}">Book Consultation</a>
+          <a class="n" href="{{ url_for('student.appointments') }}">My Appointments</a>
+          <a class="n" href="{{ url_for('student.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('student.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('student.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ username }}</b>
+            <p class="xs mu">Role: Student</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Dashboard</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <style>
+            .hello { background: linear-gradient(135deg, var(--nb), transparent 65%); }
+            .hello small { color: var(--act); font-weight: 600; font-size: 0.8125rem; }
+            .hello h2 { font-size: 1.625rem; line-height: 1.2; margin-top: 0.25rem; }
+            .hello .row { margin-top: 1.25rem; }
+            .dash-grid { display: grid; gap: 1.5rem; }
+            @media (min-width: 900px) { .dash-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+            .dash-grid > .card { margin-top: 0; }
+            .next-when { display: flex; gap: 1rem; align-items: center; }
+            .next-when b { font-size: 1.0625rem; }
+            .ann-meta { font-size: 0.75rem; color: var(--mu); }
+            .ann-body { color: var(--tx2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+            .alert { display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; }
+          </style>
+          <section class="v">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for category, message in messages %}
+                <div class="badge tone {% if category == 'success' %}emerald{% else %}rose{% endif %} flash">{{ message }}</div>
+              {% endfor %}
+            {% endwith %}
+
+            <div class="card hello">
+              <small>{{ greeting }}</small>
+              <h2>Welcome, {{ first_name }}!</h2>
+              <p class="mu">Need help with enrollment? Book a consultation with a CS officer.</p>
+              <div class="row">
+                <a class="btn btn-p" href="{{ url_for('student.schedule') }}">Book a consultation</a>
+                <a class="btn btn-s" href="{{ url_for('student.appointments') }}">My appointments</a>
+              </div>
+            </div>
+
+            {% if needs_rescheduling_count %}
+            <div class="card alert" style="border-color: var(--am);">
+              <div>
+                <b>{{ needs_rescheduling_count }} appointment{{ 's' if needs_rescheduling_count > 1 }} need{{ '' if needs_rescheduling_count > 1 else 's' }} a new time</b>
+                <p class="mu">The officer asked you to pick another slot.</p>
+              </div>
+              <a class="btn btn-s" href="{{ url_for('student.appointments') }}">Fix now</a>
+            </div>
+            {% endif %}
+
+            <div class="dash-grid">
+              <div class="card">
+                <div class="sec-head">
+                  <h2>Your next appointment</h2>
+                </div>
+                {% if next_appointment %}
+                  {% set st = next_appointment.schedule.start_time %}
+                  <a class="row-item" href="{{ url_for('student.appointments') }}" style="margin-top: 1rem;">
+                    <div class="date-tile"><small>{{ st.strftime('%b') }}</small><b>{{ st.day }}</b></div>
+                    <div class="grow">
+                      <b>{{ st.strftime('%A') }} · {{ st.strftime('%I:%M %p').lstrip('0') }} – {{ next_appointment.schedule.end_time.strftime('%I:%M %p').lstrip('0') }}</b>
+                      <p>{{ next_appointment.category }}{% if next_appointment.officer %} · with {{ next_appointment.officer.full_name }}{% endif %}</p>
+                    </div>
+                    <span class="badge tone {% if next_appointment.status == 'Approved' %}emerald{% else %}amber{% endif %}">{{ next_appointment.status }}</span>
+                  </a>
+                {% else %}
+                  <div class="empty" style="margin-top: 1rem;">
+                    No upcoming appointment.
+                    <div style="margin-top: 0.75rem;"><a class="btn btn-p" href="{{ url_for('student.schedule') }}">Book one</a></div>
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="card">
+                <div class="sec-head">
+                  <h2>Latest announcement</h2>
+                  <a class="link" href="{{ url_for('student.announcements') }}">View all</a>
+                </div>
+                {% if latest_announcement %}
+                  <div style="margin-top: 1rem;">
+                    <b>{{ latest_announcement.title }}</b>
+                    <p class="ann-meta">{{ latest_announcement.date_posted.strftime('%B %d, %Y') }}{% if latest_announcement.author %} · {{ latest_announcement.author.full_name }}{% endif %}</p>
+                    <p class="ann-body" style="margin-top: 0.5rem;">{{ latest_announcement.content }}</p>
+                  </div>
+                {% else %}
+                  <div class="empty" style="margin-top: 1rem;">No announcements yet.</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head">
+                <h2>Upcoming activities</h2>
+                <a class="link" href="{{ url_for('student.activities') }}">View all</a>
+              </div>
+              <div class="stack" style="margin-top: 1rem;">
+                {% for act in upcoming_activities %}
+                  <div class="row-item">
+                    <div class="date-tile"><small>{{ act.date.strftime('%b') }}</small><b>{{ act.date.day }}</b></div>
+                    <div class="grow">
+                      <b>{{ act.title }}</b>
+                      <p>{{ act.date.strftime('%A') }} · {{ act.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ act.end_time.strftime('%I:%M %p').lstrip('0') }}</p>
+                    </div>
+                  </div>
+                {% else %}
+                  <div class="empty">No upcoming activities.</div>
+                {% endfor %}
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
+

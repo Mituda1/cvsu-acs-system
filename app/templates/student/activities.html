@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Activities — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="student">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('student.schedule') }}">Book Consultation</a>
+          <a class="n" href="{{ url_for('student.appointments') }}">My Appointments</a>
+          <a class="n" href="{{ url_for('student.announcements') }}">Announcements</a>
+          <a class="n on" href="{{ url_for('student.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('student.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ username }}</b>
+            <p class="xs mu">Role: Student</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Activities</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <main>
+          <style>
+            .acal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+            .acal-nav { display: flex; gap: 0.5rem; }
+            .acal-week, .acal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+            .acal-week { text-align: center; font-weight: 600; font-size: 0.8125rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bd); margin-bottom: 0.5rem; }
+            .acal-week div:first-child { color: #f43f5e; }
+            .acal-week div:last-child { color: #0ea5e9; }
+            .acal-empty { min-height: 110px; background: var(--sub); opacity: 0.4; border-radius: 6px; }
+            .acal-day { min-height: 110px; padding: 6px; background: var(--sf); border: 1px solid var(--bd); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; }
+            .acal-day.today { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac); }
+            .acal-num { font: 600 0.8125rem "JetBrains Mono", monospace; }
+            .acal-day.today .acal-num { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--ac); color: #020617; }
+            .acal-chip { display: block; width: 100%; padding: 3px 6px; font: 600 0.6875rem/1.3 inherit; text-align: left; color: var(--onx); background: var(--nb); border: 1px solid var(--nbd); border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .acal-dots, .acal-list { display: none; }
+            @media (max-width: 640px) {
+              .acal-head { flex-direction: column; align-items: stretch; gap: 0.75rem; }
+              .acal-nav .btn { padding: 0.375rem 0.625rem; min-height: 2.25rem; }
+              .acal-nav a:first-child, .acal-nav a:last-child { font-size: 0; min-width: 2.5rem; }
+              .acal-nav a:first-child::before { content: "\2039"; font-size: 1.25rem; line-height: 1; }
+              .acal-nav a:last-child::before { content: "\203A"; font-size: 1.25rem; line-height: 1; }
+              .acal-week { font-size: 0.75rem; }
+              .acal-grid { gap: 3px; }
+              .acal-empty { min-height: 3.25rem; }
+              .acal-day { min-height: 3.25rem; padding: 4px; align-items: center; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+              .acal-day.sel { background: var(--nb); border-color: var(--ac); }
+              .acal-chip { display: none; }
+              .acal-dots { display: flex; gap: 3px; margin-top: auto; }
+              .acal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ac); }
+              .acal-list { display: block; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--bd); }
+              .acal-list h3 { font-size: 0.9375rem; margin-bottom: 0.75rem; }
+            }
+          </style>
+          <section class="v">
+            <div class="card">
+              <div class="acal-head">
+                <div>
+                  <h2 class="lg" style="margin-top: 0;">{{ month_header_str }}</h2>
+                  <p class="mu">CS department activities and events.</p>
+                </div>
+                <div class="acal-nav">
+                  <a href="{{ url_for('student.activities', month=prev_month_str) }}" class="btn btn-s" aria-label="Previous month">Previous</a>
+                  <a href="{{ url_for('student.activities') }}" class="btn btn-s">Today</a>
+                  <a href="{{ url_for('student.activities', month=next_month_str) }}" class="btn btn-s" aria-label="Next month">Next</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding: 1rem;">
+              <div class="acal-week"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+              <div class="acal-grid">
+                {% for week in month_days_matrix %}
+                  {% for day in week %}
+                    {% if day == 0 %}
+                      <div class="acal-empty"></div>
+                    {% else %}
+                      {% set is_today = day == today_date.day and month == today_date.month and year == today_date.year %}
+                      <div class="acal-day {% if is_today %}today{% endif %}" data-date="{{ '%04d-%02d-%02d' % (year, month, day) }}">
+                        <span class="acal-num">{{ day }}</span>
+                        {% for act in activities_by_day.get(day, []) %}
+                          <button type="button" class="acal-chip" data-act="{{ act.id }}">{{ act.title }}</button>
+                        {% endfor %}
+                        {% if activities_by_day.get(day) %}
+                          <span class="acal-dots">{% for act in activities_by_day.get(day) %}<i></i>{% endfor %}</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                {% endfor %}
+              </div>
+              <div class="acal-list">
+                <h3 id="acal-list-title"></h3>
+                <div id="acal-list-items" class="stack"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head"><h2>Coming up</h2></div>
+              <div class="stack" style="margin-top: 1rem;">
+                {% for act in upcoming_activities %}
+                  <button type="button" class="row-item" data-act-up="{{ act.id }}"
+                    data-info='{{ {"title": act.title, "date": act.date.strftime("%A, %B %d, %Y"), "time": act.start_time.strftime("%I:%M %p").lstrip("0") ~ " – " ~ act.end_time.strftime("%I:%M %p").lstrip("0"), "description": act.description or ""}|tojson|forceescape }}'>
+                    <div class="date-tile"><small>{{ act.date.strftime('%b') }}</small><b>{{ act.date.day }}</b></div>
+                    <div class="grow">
+                      <b>{{ act.title }}</b>
+                      <p>{{ act.date.strftime('%A') }} · {{ act.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ act.end_time.strftime('%I:%M %p').lstrip('0') }}</p>
+                    </div>
+                  </button>
+                {% else %}
+                  <div class="empty">No upcoming activities.</div>
+                {% endfor %}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <dialog id="dlg-act" class="dlg">
+          <div style="display: grid; gap: 1rem;">
+            <h3 id="act-title"></h3>
+            <div class="kv">
+              <div><span>Date</span><span id="act-date"></span></div>
+              <div><span>Time</span><span id="act-time"></span></div>
+            </div>
+            <p id="act-desc" class="t2"></p>
+            <div class="dlg-actions"><button type="button" class="btn btn-s" data-close>Close</button></div>
+          </div>
+        </dialog>
+      </div>
+    </div>
+
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        var acts = {};
+        {% for day, items in activities_by_day.items() %}{% for act in items %}acts[{{ act.id|tojson }}] = {{ act|tojson }};
+        {% endfor %}{% endfor %}
+        var dlg = document.getElementById('dlg-act');
+        function fmtDate(d) { return new Date(d + 'T00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
+        function strip(t) { return t.replace(/(^|\s)0(\d:)/g, '$1$2'); }
+        function show(a) {
+          document.getElementById('act-title').textContent = a.title;
+          document.getElementById('act-date').textContent = a.date.indexOf('-') > 0 ? fmtDate(a.date) : a.date;
+          document.getElementById('act-time').textContent = strip(a.time);
+          document.getElementById('act-desc').textContent = a.description || 'No description provided.';
+          dlg.showModal();
+        }
+        dlg.querySelector('[data-close]').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+        document.querySelectorAll('[data-act]').forEach(function (b) {
+          b.addEventListener('click', function (e) { e.stopPropagation(); show(acts[b.dataset.act]); });
+        });
+        document.querySelectorAll('[data-act-up]').forEach(function (b) {
+          b.addEventListener('click', function () { show(JSON.parse(b.dataset.info)); });
+        });
+        // Phone: tap a day to list its activities below the calendar
+        var days = document.querySelectorAll('.acal-day');
+        var list = document.getElementById('acal-list-items');
+        var title = document.getElementById('acal-list-title');
+        function selectDay(cell) {
+          days.forEach(function (d) { d.classList.remove('sel'); });
+          cell.classList.add('sel');
+          var date = cell.dataset.date;
+          title.textContent = new Date(date + 'T00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+          list.replaceChildren();
+          var items = Object.keys(acts).map(function (k) { return acts[k]; }).filter(function (a) { return a.date === date; });
+          if (!items.length) {
+            var p = document.createElement('p'); p.className = 'mu'; p.textContent = 'No activities on this day.'; list.appendChild(p); return;
+          }
+          items.forEach(function (a) {
+            var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'row-item';
+            var grow = document.createElement('div'); grow.className = 'grow';
+            var b = document.createElement('b'); b.textContent = a.title;
+            var t = document.createElement('p'); t.textContent = strip(a.time);
+            grow.append(b, t); btn.appendChild(grow);
+            btn.addEventListener('click', function () { show(a); });
+            list.appendChild(btn);
+          });
+        }
+        days.forEach(function (d) { d.addEventListener('click', function () { if (window.matchMedia('(max-width: 640px)').matches) selectDay(d); }); });
+        var todayStr = {{ today_date|string|tojson }};
+        var start = document.querySelector('.acal-day[data-date="' + todayStr + '"]') ||
+          Array.prototype.find.call(days, function (d) { return d.querySelector('.acal-dots'); }) || days[0];
+        if (start) selectDay(start);
+      })();
+    </script>
+  </body>
+</html>

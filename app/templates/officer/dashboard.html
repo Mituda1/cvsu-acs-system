@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Dashboard — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n on" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Dashboard</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <section class="v">
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <h2 class="lg">Welcome, {{ display_name }}!</h2>
+              <p class="mu">Manage student appointments and review pending requests.</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+              <div class="card" style="padding: 1.25rem;">
+                <p class="xs mu" style="text-transform: uppercase; font-weight: 600;">Pending Requests</p>
+                <h3 class="lg" style="font-size: 2rem; margin-top: 0.5rem; color: #ffc107;">{{ pending_count }}</h3>
+              </div>
+              <div class="card" style="padding: 1.25rem;">
+                <p class="xs mu" style="text-transform: uppercase; font-weight: 600;">Approved Appointments</p>
+                <h3 class="lg" style="font-size: 2rem; margin-top: 0.5rem; color: #007bff;">{{ approved_count }}</h3>
+              </div>
+              <div class="card" style="padding: 1.25rem;">
+                <p class="xs mu" style="text-transform: uppercase; font-weight: 600;">Today's Appointments</p>
+                <h3 class="lg" style="font-size: 2rem; margin-top: 0.5rem; color: #28a745;">{{ todays_count }}</h3>
+              </div>
+              <div class="card" style="padding: 1.25rem;">
+                <p class="xs mu" style="text-transform: uppercase; font-weight: 600;">Needs Rescheduling</p>
+                <h3 class="lg" style="font-size: 2rem; margin-top: 0.5rem; color: #dc3545;">{{ needs_rescheduling_count }}</h3>
+              </div>
+            </div>
+
+            <!-- Latest 5 Pending Requests -->
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 class="t">Latest Pending Requests</h3>
+                <a href="{{ url_for('officer.appointments', status='Pending') }}" class="btn btn-s">View All Pending</a>
+              </div>
+
+              <div class="tw" style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                  <thead>
+                    <tr style="border-bottom: 1px solid var(--bdr);">
+                      <th style="padding: 10px;">Student</th>
+                      <th style="padding: 10px;">Date & Time</th>
+                      <th style="padding: 10px;">Category</th>
+                      <th style="padding: 10px;">Priority</th>
+                      <th style="padding: 10px;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for appt in latest_pending %}
+                    <tr style="border-bottom: 1px solid var(--bdr);">
+                      <td style="padding: 10px;" data-label="Student">
+                        {% if appt.student %}
+                          <strong>{{ appt.student.first_name }} {{ appt.student.last_name }}</strong><br>
+                          <span class="xs mu">{{ appt.student.student_number }}</span>
+                        {% else %}
+                          N/A
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Date & Time">
+                        {% if appt.schedule %}
+                          {{ appt.schedule.start_time|format_date }}<br>
+                          {{ appt.schedule.start_time|format_time_range(appt.schedule.end_time) }}
+                        {% else %}
+                          N/A
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Category">{{ appt.category }}</td>
+                      <td style="padding: 10px;" data-label="Priority">
+                        <span class="badge tone {% if appt.priority == 'High' %}rose{% elif appt.priority == 'Medium' %}amber{% else %}sky{% endif %}">{{ appt.priority }}</span>
+                      </td>
+                      <td style="padding: 10px;" data-label="Actions">
+                        <button class="btn btn-s" style="background: var(--pri); color: white;" onclick="openActionModal('{{ appt.id }}', 'Approve')">Review</button>
+                      </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                      <td colspan="5" style="padding: 20px; text-align: center;" class="mu">No pending appointment requests.</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Action Modal -->
+            <div id="actionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+              <div class="card" style="width: 450px; padding: 20px;">
+                <h3 class="t" id="modalTitle">Review Appointment</h3>
+                <p class="mu xs" style="margin-bottom: 15px;">Provide optional remarks and choose an action.</p>
+
+                <form method="POST" action="{{ url_for('officer.action_appointment') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="appointment_id" id="modal_appointment_id">
+                  <input type="hidden" name="action" id="modal_action">
+
+                  <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px;">Remarks (Optional):</label>
+                    <textarea name="remarks" rows="3" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr); background: var(--bg);" placeholder="Enter any notes or remarks..."></textarea>
+                  </div>
+
+                  <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-s" onclick="closeActionModal()">Cancel</button>
+                    <button type="submit" name="action" value="Reject" class="btn btn-s" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;" onclick="document.getElementById('modal_action').value='Reject'">Reject</button>
+                    <button type="submit" name="action" value="Approve" class="btn btn-s" style="background: var(--pri); color: white;" onclick="document.getElementById('modal_action').value='Approve'">Approve</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <script>
+              function openActionModal(id, defaultAction) {
+                  document.getElementById('modal_appointment_id').value = id;
+                  document.getElementById('modal_action').value = defaultAction;
+                  document.getElementById('actionModal').style.display = 'flex';
+              }
+              function closeActionModal() {
+                  document.getElementById('actionModal').style.display = 'none';
+              }
+              window.onclick = function(event) {
+                  let modal = document.getElementById('actionModal');
+                  if (event.target == modal) {
+                      closeActionModal();
+                  }
+              }
+            </script>
+
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

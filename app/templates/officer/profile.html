@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Profile — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <style>
+      .pf-flash { display: block; padding: 0.75rem 1rem; white-space: normal; font-weight: 500; }
+      .pf-card { padding: 0; overflow: hidden; }
+      .pf-card > * + * { margin-top: 0; }
+      .pf-hero { display: flex; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, var(--nb), transparent 70%); border-bottom: 1px solid var(--bd); }
+      .pf-avatar { flex: none; width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; font: 700 1.375rem "Plus Jakarta Sans", sans-serif; color: #020617; background: var(--ac); box-shadow: 0 0 0 4px var(--nb); }
+      .pf-id { min-width: 0; }
+      .pf-id h2 { font-size: 1.25rem; line-height: 1.25; }
+      .pf-id p { margin: 0.125rem 0 0.5rem; }
+      .pf-rows { padding: 0.5rem 1.5rem; }
+      .pf-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.875rem 0; border-bottom: 1px solid var(--bd); }
+      .pf-row:last-child { border-bottom: 0; }
+      .pf-row > div { min-width: 0; }
+      .pf-row b { display: block; margin-top: 0.125rem; overflow-wrap: anywhere; }
+      .pf-dlg { margin: auto; width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid var(--bd); border-radius: 0.75rem; background: var(--sf); color: var(--tx); }
+      .pf-dlg::backdrop { background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(2px); }
+      .pf-dlg[open] { animation: pf-pop 0.18s ease-out; }
+      .pf-dlg form { display: grid; gap: 1rem; }
+      .pf-dlg h3 { font-size: 1.125rem; }
+      .pf-dlg p.mu { margin-top: -0.625rem; }
+      .pf-dlg .l .in { margin-top: 0.375rem; }
+      .pf-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.25rem; }
+      @keyframes pf-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+      @media (max-width: 640px) {
+        .pf-hero { padding: 1.25rem; }
+        .pf-rows { padding: 0.25rem 1.25rem; }
+        .pf-actions .btn { flex: 1; }
+      }
+    </style>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n on" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Profile</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <main>
+          <section class="v nw">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="badge tone {% if category == 'success' %}emerald{% else %}rose{% endif %} pf-flash">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <div class="card pf-card">
+              <div class="pf-hero">
+                {% set parts = (user.full_name or user.username).split() %}
+                <div class="pf-avatar">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else '')) | upper }}</div>
+                <div class="pf-id">
+                  <h2>{{ user.full_name or user.username }}</h2>
+                  <p class="mu">@{{ user.username }}</p>
+                  <span class="badge tone emerald">{{ user.position or 'Officer' }}</span>
+                </div>
+              </div>
+
+              <div class="pf-rows">
+                <div class="pf-row">
+                  <div><p class="xs mu">Full name</p><b>{{ user.full_name or 'Not set' }}</b></div>
+                  <span class="xs mu">🔒 Fixed</span>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Username</p><b class="m">{{ user.username }}</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-username">Edit</button>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Position</p><b>{{ user.position or 'Not set' }}</b></div>
+                  <span class="xs mu">🔒 Fixed</span>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Role</p><b>Officer</b></div>
+                  <span class="xs mu">🔒 Fixed</span>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Password</p><b>••••••••</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-password">Change</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <dialog id="dlg-username" class="pf-dlg">
+          <form method="POST" action="{{ url_for('officer.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="username">
+            <h3>Edit username</h3>
+            <p class="mu">You will use this to log in. Letters, numbers, dot, dash or underscore only.</p>
+            <label class="l">Username
+              <input class="in" type="text" name="username" required minlength="3" maxlength="80" pattern="[A-Za-z0-9._\-]+" autocomplete="username" value="{{ user.username }}">
+            </label>
+            <div class="pf-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Save</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="dlg-password" class="pf-dlg">
+          <form method="POST" action="{{ url_for('officer.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="password">
+            <h3>Change password</h3>
+            <p class="mu">Use at least 8 characters.</p>
+            <label class="l">Current password
+              <input class="in" type="password" name="current_password" required autocomplete="current-password">
+            </label>
+            <label class="l">New password
+              <input class="in" type="password" name="new_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <label class="l">Confirm new password
+              <input class="in" type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <div class="pf-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Change password</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+    </div>
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+    </script>
+    <script>
+      document.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.open).showModal();
+      }));
+      document.querySelectorAll('.pf-dlg').forEach(dlg => {
+        dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+      });
+    </script>
+  </body>
+</html>

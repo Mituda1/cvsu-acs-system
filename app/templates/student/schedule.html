@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Available Schedules — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="student">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+          <a class="n on" href="{{ url_for('student.schedule') }}">Book Consultation</a>
+          <a class="n" href="{{ url_for('student.appointments') }}">My Appointments</a>
+          <a class="n" href="{{ url_for('student.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('student.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('student.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ username }}</b>
+            <p class="xs mu">Role: Student</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Book Consultation</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <style>
+            .day-group + .day-group { margin-top: 1.25rem; }
+            .day-group h3 { font-size: 0.875rem; color: var(--tx2); margin-bottom: 0.625rem; }
+            .times { display: grid; gap: 0.625rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+            .time-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; padding: 0.75rem 0.875rem; background: var(--sub); border: 1px solid var(--bd); border-radius: 0.625rem; color: var(--tx); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.15s; }
+            .time-btn:hover { border-color: var(--ac); background: var(--nb); transform: translateY(-1px); }
+            .time-btn b { font-size: 0.9375rem; }
+            .time-btn span { font-size: 0.75rem; color: var(--mu); }
+            .pick { padding: 0.75rem; border-radius: 0.5rem; background: var(--nb); border: 1px solid var(--nbd); }
+            .pick b { display: block; }
+            .steps-hint { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1rem; font-size: 0.75rem; color: var(--tx2); text-align: center; }
+            .steps-hint span { padding: 0.625rem 0.375rem; border-radius: 0.5rem; background: var(--sub); border: 1px solid var(--bd); }
+            .steps-hint span b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin: 0 auto 0.375rem; border-radius: 50%; background: var(--ac); color: #020617; font-size: 0.75rem; }
+          </style>
+          <section class="v">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for category, message in messages %}
+                <div class="badge tone {% if category == 'success' %}emerald{% else %}rose{% endif %} flash">{{ message }}</div>
+              {% endfor %}
+            {% endwith %}
+
+            <div class="card">
+              <h2 class="lg" style="margin-top: 0;">Book a consultation</h2>
+              <p class="mu">Talk to a CS officer about enrollment, shifting, documents or schedule conflicts.</p>
+              <div class="steps-hint">
+                <span><b>1</b>Pick an open time</span>
+                <span><b>2</b>Tell us your concern</span>
+                <span><b>3</b>Wait for approval</span>
+              </div>
+            </div>
+
+            {% if active_appointments %}
+            <div class="card">
+              <div class="sec-head">
+                <h2>Your appointments</h2>
+                <a class="link" href="{{ url_for('student.appointments') }}">View all</a>
+              </div>
+              <div class="stack" style="margin-top: 1rem;">
+                {% for appt in active_appointments %}
+                  {% if appt.schedule %}
+                  {% set st = appt.schedule.start_time %}
+                  {% set expired = st < now and appt.status == 'Pending' %}
+                  <a class="row-item" href="{{ url_for('student.appointments') }}">
+                    <div class="date-tile"><small>{{ st.strftime('%b') }}</small><b>{{ st.day }}</b></div>
+                    <div class="grow">
+                      <b>{{ st.strftime('%a') }} · {{ st.strftime('%I:%M %p').lstrip('0') }} – {{ appt.schedule.end_time.strftime('%I:%M %p').lstrip('0') }}</b>
+                      <p>{{ appt.category }}</p>
+                    </div>
+                    {% if expired %}
+                      <span class="badge tone slate">Expired</span>
+                    {% else %}
+                      <span class="badge tone {% if appt.status == 'Approved' %}emerald{% else %}amber{% endif %}">{{ appt.status }}</span>
+                    {% endif %}
+                  </a>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="card">
+              <div class="sec-head">
+                <h2>Open times</h2>
+                <span class="xs mu">Tap a time to book</span>
+              </div>
+              <div style="margin-top: 1rem;">
+                {% for day, day_slots in slot_days %}
+                  <div class="day-group">
+                    <h3>{{ day.strftime('%A, %B %d') }}</h3>
+                    <div class="times">
+                      {% for slot in day_slots %}
+                        <button type="button" class="time-btn" data-open="dlg-book"
+                          data-fill='{{ {"schedule_id": slot.id|string, "when": day.strftime("%A, %B %d") ~ " · " ~ slot.start_time.strftime("%I:%M %p").lstrip("0") ~ " – " ~ slot.end_time.strftime("%I:%M %p").lstrip("0"), "who": (slot.officer.full_name ~ " · " ~ (slot.officer.position or "Officer")) if slot.officer else "CS Officer"}|tojson|forceescape }}'>
+                          <b>{{ slot.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ slot.end_time.strftime('%I:%M %p').lstrip('0') }}</b>
+                          <span>{{ slot.officer.full_name if slot.officer else 'CS Officer' }}{% if slot.officer and slot.officer.position %} · {{ slot.officer.position }}{% endif %}</span>
+                        </button>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% else %}
+                  <div class="empty">No open times right now. Please check again later.</div>
+                {% endfor %}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <dialog id="dlg-book" class="dlg">
+          <form method="POST" action="{{ url_for('student.schedule') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="schedule_id" data-f="schedule_id">
+            <h3>Book this time</h3>
+            <div class="pick">
+              <b data-f="when"></b>
+              <span class="xs mu" data-f="who"></span>
+            </div>
+            <label class="l">What is it about?
+              <select class="in" name="category" required>
+                <option value="Pre-Enrollment Advising">Pre-Enrollment Advising</option>
+                <option value="Irregular & Shifting Guidance">Irregular &amp; Shifting Guidance</option>
+                <option value="Enrollment Document Verification">Enrollment Document Verification</option>
+                <option value="Schedule Conflict Inquiry">Schedule Conflict Inquiry</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <label class="l">Describe your concern
+              <textarea class="in" name="concern_details" required maxlength="1000" rows="4" placeholder="e.g. I need help with my subjects for 2nd semester."></textarea>
+            </label>
+            <label class="l">How urgent is it?
+              <select class="in" name="priority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </label>
+            <div class="dlg-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Book</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+    </div>
+    <script>
+      document.querySelectorAll('[data-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var d = document.getElementById(btn.dataset.open);
+          if (btn.dataset.fill) {
+            var f = JSON.parse(btn.dataset.fill);
+            Object.keys(f).forEach(function (k) {
+              d.querySelectorAll('[data-f="' + k + '"]').forEach(function (el) {
+                if ('value' in el && el.tagName !== 'BUTTON') { el.value = f[k]; } else { el.textContent = f[k]; }
+              });
+            });
+          }
+          d.showModal();
+        });
+      });
+      document.querySelectorAll('dialog.dlg').forEach(function (d) {
+        d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
+        d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      });
+    </script>
+  </body>
+</html>

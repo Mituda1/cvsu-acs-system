@@ -1,0 +1,11 @@
+{
+  "css.validate": false,
+  "less.validate": false,
+  "scss.validate": false,
+  "files.associations": {
+    "*.html": "html"
+  },
+  "html.validate.scripts": false,
+  "html.validate.styles": false,
+  "javascript.validate.enable": false
+}

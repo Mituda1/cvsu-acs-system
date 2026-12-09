@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Create Account — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  </head>
+  <body class="auth-page">
+    <input type="checkbox" id="theme" hidden />
+
+    <header class="auth-bar">
+      <a class="auth-brand" href="{{ url_for('auth.login') }}">
+        <span class="logo"><img src="{{ url_for('static', filename='img/acs-logo.png') }}" alt="" onerror="this.remove()"><b>ACS</b></span>
+        <span>
+          <b>ACS Appointments</b>
+          <small>CvSU Bacoor City Campus</small>
+        </span>
+      </a>
+      <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+    </header>
+
+    <main class="signup-wrap">
+      <a class="back" href="{{ url_for('auth.login') }}">&larr; Back to sign in</a>
+
+      <section class="card auth-card">
+        <h2>Create your student account</h2>
+        <p class="mu">For CvSU Bacoor Computer Science students. Fields with * are required.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="badge tone {% if category == 'success' %}emerald{% elif category == 'info' %}sky{% else %}rose{% endif %} flash">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        {% set f = form or {} %}
+        <form method="POST" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <fieldset class="su-group">
+            <legend><span>1</span>Student details</legend>
+            <div class="su-2">
+              <label class="l">Student number *
+                <input class="in" type="text" name="student_number" maxlength="50" placeholder="e.g. 2023-12345" value="{{ f.get('student_number', '') }}" required>
+              </label>
+              <label class="l">Email *
+                <input class="in" type="email" name="email" maxlength="120" placeholder="you@example.com" autocomplete="email" value="{{ f.get('email', '') }}" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="su-group">
+            <legend><span>2</span>Your name</legend>
+            <div class="su-3">
+              <label class="l">First name *
+                <input class="in" type="text" name="first_name" maxlength="80" autocomplete="given-name" value="{{ f.get('first_name', '') }}" required>
+              </label>
+              <label class="l">Middle name
+                <input class="in" type="text" name="middle_name" maxlength="50" autocomplete="additional-name" value="{{ f.get('middle_name', '') }}">
+              </label>
+              <label class="l">Last name *
+                <input class="in" type="text" name="last_name" maxlength="80" autocomplete="family-name" value="{{ f.get('last_name', '') }}" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="su-group">
+            <legend><span>3</span>Year and status</legend>
+            <div class="su-2">
+              <label class="l">Year level *
+                <select class="in" name="year_level" required>
+                  {% for y in ['1st Year', '2nd Year', '3rd Year', '4th Year'] %}
+                    <option {% if f.get('year_level') == y %}selected{% endif %}>{{ y }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="l">Student status *
+                <select class="in" name="student_status" required>
+                  {% for st in ['Regular', 'Irregular', 'Transferee', 'Shiftee', 'Returnee'] %}
+                    <option {% if f.get('student_status') == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="su-group">
+            <legend><span>4</span>Login details</legend>
+            <label class="l">Username *
+              <input class="in" type="text" name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9._\-]+" placeholder="e.g. jmituda" autocomplete="username" value="{{ f.get('username', '') }}" required>
+            </label>
+            <div class="su-2">
+              <label class="l">Password *
+                <span class="pw-wrap">
+                  <input class="in" type="password" name="password" id="password" minlength="8" placeholder="At least 8 characters" autocomplete="new-password" required>
+                  <button type="button" class="pw-eye" aria-label="Show password" data-pw="password">Show</button>
+                </span>
+              </label>
+              <label class="l">Confirm password *
+                <span class="pw-wrap">
+                  <input class="in" type="password" name="confirm_password" id="confirm_password" minlength="8" placeholder="Type it again" autocomplete="new-password" required>
+                  <button type="button" class="pw-eye" aria-label="Show password" data-pw="confirm_password">Show</button>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button class="btn btn-p w auth-submit" type="submit">Create account</button>
+        </form>
+
+        <p class="auth-alt">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+      </section>
+    </main>
+
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+      document.querySelectorAll('[data-pw]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const p = document.getElementById(b.dataset.pw);
+          const show = p.type === 'password';
+          p.type = show ? 'text' : 'password';
+          b.textContent = show ? 'Hide' : 'Show';
+          b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+      });
+    </script>
+  </body>
+</html>

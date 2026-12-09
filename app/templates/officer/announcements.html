@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Announcements — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n on" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Announcements</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <main>
+          <section class="v">
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <h2 class="lg">Post New Announcement</h2>
+              <form method="POST" action="{{ url_for('officer.announcements') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div style="margin-bottom: 1rem;">
+                  <label>Title</label>
+                  <input type="text" name="title" required class="input" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                  <label>Content</label>
+                  <textarea name="content" required class="input" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);" rows="4"></textarea>
+                </div>
+                <button type="submit" class="btn btn-s" style="background: var(--pri); color: white;">Post Announcement</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2 class="lg">Recent Announcements</h2>
+              <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+                {% for ann in pagination.items %}
+                <div style="padding: 1rem; border: 1px solid var(--bdr); border-radius: 6px;">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                      <h3 class="t">{{ ann.title }}</h3>
+                      <p class="xs mu">By: {{ ann.author.full_name }} · {{ ann.author.position }} | Posted on: {{ ann.date_posted|format_date }}</p>
+                    </div>
+                    {% if ann.officer_id == user.id %}
+                    <form method="POST" action="{{ url_for('officer.delete_announcement', id=ann.id) }}" onsubmit="return confirm('Delete this announcement?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-s" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;">Delete</button>
+                    </form>
+                    {% endif %}
+                  </div>
+                  <p style="margin-top: 0.5rem; white-space: pre-wrap;">{{ ann.content }}</p>
+                </div>
+                {% else %}
+                <p class="mu text-center">No announcements yet.</p>
+                {% endfor %}
+              </div>
+
+              {% if pagination.pages > 1 %}
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                <p class="xs mu">Page {{ pagination.page }} of {{ pagination.pages }}</p>
+                <div style="display: flex; gap: 0.5rem;">
+                  {% if pagination.has_prev %}
+                  <a class="btn btn-s" href="{{ url_for('officer.announcements', page=pagination.prev_num) }}">Previous</a>
+                  {% endif %}
+                  {% if pagination.has_next %}
+                  <a class="btn btn-s" href="{{ url_for('officer.announcements', page=pagination.next_num) }}">Next</a>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div style="margin-top: 1rem; padding: 10px; border-radius: 4px; background: {% if category == 'success' %}rgba(40, 167, 69, 0.1); color: #28a745;{% else %}rgba(220, 53, 69, 0.1); color: #dc3545;{% endif %}">
+                    {{ message }}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+          </section>
+        </main>
+      </div>
+    </div>
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+    </script>
+  </body>
+</html>

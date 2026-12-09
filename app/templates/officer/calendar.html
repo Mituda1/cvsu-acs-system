@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Calendar — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+    <style>
+        .popup { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .popup-content { background: var(--sf); padding: 20px; border-radius: 8px; width: 400px; max-width: 90%; max-height: 80vh; overflow-y: auto; }
+        .popup-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .close { cursor: pointer; font-size: 1.5rem; }
+        .calendar-scroll { overflow-x: auto; }
+        .month-grid, .month-grid-header { min-width: 700px; }
+        .week-grid { min-width: 980px; }
+        @media (max-width: 1023px) {
+          .calendar-scroll { margin-right: -1rem; padding-right: 1rem; }
+        }
+        .cal-dots { display: none; }
+        .day-list { display: none; }
+        @media (max-width: 640px) {
+          .cal-toolbar { width: 100%; flex-wrap: nowrap !important; justify-content: space-between; gap: 0.5rem !important; }
+          .cal-toolbar .btn { padding: 0.375rem 0.625rem; min-height: 2.25rem; }
+          .cal-nav { gap: 0.25rem !important; }
+          .calendar-scroll { overflow-x: visible; margin-right: 0; padding-right: 0; }
+          .month-grid, .month-grid-header, .week-grid { min-width: 0 !important; }
+          .month-grid-header { font-size: 0.75rem; }
+          .month-grid { gap: 3px !important; }
+          .cal-empty { min-height: 3.25rem !important; }
+          .cal-day { min-height: 3.25rem !important; padding: 4px !important; align-items: center; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+          .cal-day > div:first-child { justify-content: center !important; margin-bottom: 2px !important; }
+          .cal-day.sel { background: var(--nb) !important; border-color: var(--ac) !important; }
+          .cal-chips { display: none !important; }
+          .cal-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: auto; }
+          .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mu); }
+          .dot-Available { background: #34d399; }
+          .dot-Reserved { background: #38bdf8; }
+          .dot-Unavailable { background: #fb7185; }
+          .day-list { display: block; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--bd); }
+          .day-list h3 { font-size: 0.9375rem; margin-bottom: 0.75rem; }
+          .day-item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem; margin-bottom: 0.5rem; background: var(--sub); border: 1px solid var(--bd); border-radius: 0.5rem; color: var(--tx); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+          .day-item:active { background: var(--alt); }
+          .day-item small { display: block; color: var(--mu); font-size: 0.75rem; margin-top: 2px; }
+          .week-grid { grid-template-columns: 1fr !important; }
+          .week-grid > div { min-height: 0 !important; }
+          .cal-nav a:first-child, .cal-nav a:last-child { font-size: 0; min-width: 2.5rem; }
+          .cal-nav a:first-child::before { content: "\2039"; font-size: 1.25rem; line-height: 1; }
+          .cal-nav a:last-child::before { content: "\203A"; font-size: 1.25rem; line-height: 1; }
+          .week-grid > div > div:first-child { display: flex; align-items: baseline; gap: 0.5rem; text-align: left !important; }
+          .week-grid > div > div:first-child br { display: none; }
+          .week-grid .mu.xs { margin-top: 0 !important; text-align: left !important; }
+        }
+    </style>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n on" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Calendar</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <main>
+          <section class="v">
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                  <h2 class="lg">
+                    {% if view_type == 'month' %}
+                      {{ month_header_str }}
+                    {% else %}
+                      {{ week_header_str }}
+                    {% endif %}
+                  </h2>
+                  <p class="mu">Showing your personal schedule and consultation slots.</p>
+                </div>
+
+                <div class="cal-toolbar" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                  <!-- View Toggle -->
+                  <div style="display: inline-flex; background: var(--sub); padding: 3px; border-radius: 6px; border: 1px solid var(--bdr);">
+                    <a href="{{ url_for('officer.calendar_view', view='month', month=month_param_str) }}"
+                       class="btn btn-s {% if view_type == 'month' %}btn-active{% endif %}"
+                       style="{% if view_type == 'month' %}background: var(--pri); color: white;{% else %}background: transparent; color: var(--tx);{% endif %} border: none;">Month</a>
+                    <a href="{{ url_for('officer.calendar_view', view='week', week=week_ref_str) }}"
+                       class="btn btn-s {% if view_type == 'week' %}btn-active{% endif %}"
+                       style="{% if view_type == 'week' %}background: var(--pri); color: white;{% else %}background: transparent; color: var(--tx);{% endif %} border: none;">Week</a>
+                  </div>
+
+                  <!-- Navigation Buttons -->
+                  <div class="cal-nav" style="display: flex; gap: 0.5rem;">
+                    {% if view_type == 'month' %}
+                      <a href="{{ url_for('officer.calendar_view', view='month', month=prev_month_str) }}" class="btn btn-s">Previous</a>
+                      <a href="{{ url_for('officer.calendar_view', view='month') }}" class="btn btn-s">Today</a>
+                      <a href="{{ url_for('officer.calendar_view', view='month', month=next_month_str) }}" class="btn btn-s">Next</a>
+                    {% else %}
+                      <a href="{{ url_for('officer.calendar_view', view='week', week=prev_week_str) }}" class="btn btn-s">Previous</a>
+                      <a href="{{ url_for('officer.calendar_view', view='week') }}" class="btn btn-s">Today</a>
+                      <a href="{{ url_for('officer.calendar_view', view='week', week=next_week_str) }}" class="btn btn-s">Next</a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if view_type == 'month' %}
+              <!-- Month View Grid (Sunday to Saturday) -->
+              <div class="card" style="padding: 1rem;">
+                <div class="calendar-scroll">
+                <div class="month-grid-header" style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 600; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bdr); margin-bottom: 0.5rem;">
+                  <div style="color: #dc3545;">Sun</div>
+                  <div>Mon</div>
+                  <div>Tue</div>
+                  <div>Wed</div>
+                  <div>Thu</div>
+                  <div>Fri</div>
+                  <div style="color: #007bff;">Sat</div>
+                </div>
+
+                <div class="month-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;">
+                  {% for week in month_days_matrix %}
+                    {% for day in week %}
+                      {% if day == 0 %}
+                        <div class="cal-empty" style="min-height: 110px; background: var(--sub); opacity: 0.4; border-radius: 6px; padding: 6px;"></div>
+                      {% else %}
+                        {% set current_cell_date = namespace(val=date(year, month, day)) %}
+                        {% set is_today = (current_cell_date.val == today_date) %}
+                        <div class="cal-day" data-date="{{ current_cell_date.val }}" style="min-height: 120px; background: var(--sf); border: 1px solid {% if is_today %}var(--pri){% else %}var(--bdr){% endif %}; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; {% if is_today %}box-shadow: 0 0 0 2px var(--pri);{% endif %}">
+                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                            <span class="m fw" style="font-size: 0.85rem; {% if is_today %}background: var(--pri); color: white; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;{% endif %}">{{ day }}</span>
+                          </div>
+                          <div class="cal-chips" style="flex-grow: 1; overflow-y: auto; max-height: 90px; display: flex; flex-direction: column; gap: 3px;">
+                            {% for slot in officer_schedules %}
+                              {% if slot.start_time.date() == current_cell_date.val %}
+                                <div onclick="showPopup('{{slot.id}}')" style="cursor: pointer; font-size: 0.7rem; padding: 3px 5px; border-radius: 4px; background: var(--sub); border: 1px solid var(--bdr);">
+                                  <b>{{ slot.start_time.strftime('%I:%M %p') }}</b>
+                                  {% if slot.appointment and slot.appointment.student %}
+                                    <br>{{ slot.appointment.student.first_name }}
+                                  {% else %}
+                                    <br>
+                                    {% if slot.status == 'Available' %}
+                                      <span class="badge tone emerald">Available</span>
+                                    {% elif slot.status == 'Reserved' %}
+                                      <span class="badge tone sky">Reserved</span>
+                                    {% elif slot.status == 'Unavailable' %}
+                                      <span class="badge tone rose">Unavailable</span>
+                                    {% else %}
+                                      <span class="badge tone slate">{{ slot.status }}</span>
+                                    {% endif %}
+                                  {% endif %}
+                                </div>
+                              {% endif %}
+                            {% endfor %}
+                          </div>
+                          <div class="cal-dots">
+                            {% for slot in officer_schedules %}
+                              {% if slot.start_time.date() == current_cell_date.val %}
+                                <span class="dot dot-{{ slot.status }}"></span>
+                              {% endif %}
+                            {% endfor %}
+                          </div>
+                        </div>
+                      {% endif %}
+                    {% endfor %}
+                  {% endfor %}
+                </div>
+                </div>
+                <div id="day-list" class="day-list">
+                  <h3 id="day-list-title"></h3>
+                  <div id="day-list-items"></div>
+                </div>
+              </div>
+            {% else %}
+              <!-- Week View Grid -->
+              <div class="card calendar-scroll" style="padding: 1rem;">
+                <div class="week-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px;">
+                  {% for d in week_days %}
+                    {% set is_today = (d == today_date) %}
+                    <div style="background: var(--sf); border: 1px solid {% if is_today %}var(--pri){% else %}var(--bdr){% endif %}; border-radius: 6px; padding: 10px; min-height: 400px; display: flex; flex-direction: column; {% if is_today %}box-shadow: 0 0 0 2px var(--pri);{% endif %}">
+                      <div style="text-align: center; border-bottom: 1px solid var(--bdr); padding-bottom: 8px; margin-bottom: 8px;">
+                        <span class="xs mu" style="text-transform: uppercase;">{{ d.strftime('%a') }}</span><br>
+                        <strong style="font-size: 1rem; {% if is_today %}color: var(--pri);{% endif %}">{{ d.strftime('%b %d') }}</strong>
+                      </div>
+                      <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;">
+                        {% set slot_found = namespace(val=False) %}
+                        {% for slot in officer_schedules %}
+                          {% if slot.start_time.date() == d %}
+                            {% set slot_found.val = True %}
+                            <div onclick="showPopup('{{slot.id}}')" style="cursor: pointer; font-size: 0.75rem; padding: 6px 8px; border-radius: 6px; background: var(--sub); border: 1px solid var(--bdr);">
+                              <strong>{{ slot.start_time.strftime('%I:%M %p') }} – {{ slot.end_time.strftime('%I:%M %p') }}</strong>
+                              <div style="margin-top: 2px;">
+                                Status:
+                                {% if slot.status == 'Available' %}
+                                  <span class="badge tone emerald">Available</span>
+                                {% elif slot.status == 'Reserved' %}
+                                  <span class="badge tone sky">Reserved</span>
+                                {% elif slot.status == 'Unavailable' %}
+                                  <span class="badge tone rose">Unavailable</span>
+                                {% else %}
+                                  <span class="badge tone slate">{{ slot.status }}</span>
+                                {% endif %}
+                              </div>
+                              {% if slot.appointment and slot.appointment.student %}
+                                <div style="margin-top: 2px; font-weight: 600;">Student: {{ slot.appointment.student.first_name }} {{ slot.appointment.student.last_name }}</div>
+                                <div style="font-size: 0.7rem;" class="mu">{{ slot.appointment.category }}</div>
+                              {% endif %}
+                            </div>
+                          {% endif %}
+                        {% endfor %}
+                        {% if not slot_found.val %}
+                          <div style="text-align: center; margin-top: 2rem;" class="mu xs">No slots</div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Popup -->
+    <div id="popup" class="popup" onclick="closePopup()">
+        <div class="popup-content" onclick="event.stopPropagation()">
+            <div class="popup-header">
+                <h3 id="popup-title">Slot Details</h3>
+                <span class="close" onclick="closePopup()">&times;</span>
+            </div>
+            <div id="popup-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const schedulesData = {
+            {% for slot in officer_schedules %}
+            {{ slot.id | tojson }}: {
+                date: {{ slot.start_time.date() | string | tojson }},
+                time: {{ (slot.start_time.strftime('%I:%M %p') ~ ' – ' ~ slot.end_time.strftime('%I:%M %p')) | tojson }},
+                status: {{ slot.status | tojson }},
+                {% if slot.appointment %}
+                student: {{ ((slot.appointment.student.first_name if slot.appointment.student else '') ~ ' ' ~ (slot.appointment.student.last_name if slot.appointment.student else '')).strip() | tojson }},
+                category: {{ (slot.appointment.category or 'N/A') | tojson }},
+                priority: {{ (slot.appointment.priority or 'N/A') | tojson }},
+                details: {{ (slot.appointment.concern_details or 'N/A') | tojson }},
+                remarks: {{ (slot.appointment.remarks or 'N/A') | tojson }}
+                {% else %}
+                student: "N/A", category: "N/A", priority: "N/A", details: "N/A", remarks: "N/A"
+                {% endif %}
+            },
+            {% endfor %}
+        };
+
+        function showPopup(id) {
+            const data = schedulesData[id];
+            if (!data) return;
+            const body = document.getElementById('popup-body');
+            body.replaceChildren();
+            const fields = [
+                ['Date', data.date],
+                ['Time', data.time],
+                ['Status', data.status],
+                ['Student', data.student],
+                ['Category', data.category],
+                ['Priority', data.priority],
+                ['Details', data.details],
+                ['Remarks', data.remarks]
+            ];
+            fields.forEach(([label, value]) => {
+                const row = document.createElement('p');
+                const strong = document.createElement('strong');
+                strong.textContent = `${label}: `;
+                row.appendChild(strong);
+                row.appendChild(document.createTextNode(value));
+                body.appendChild(row);
+            });
+            document.getElementById('popup').style.display = 'flex';
+        }
+        function closePopup() { document.getElementById('popup').style.display = 'none'; }
+
+        // Phone view: tap a day to list its slots below the month grid
+        (function () {
+            const days = document.querySelectorAll('.cal-day');
+            const list = document.getElementById('day-list-items');
+            const title = document.getElementById('day-list-title');
+            if (!days.length || !list) return;
+            const tones = { Available: 'emerald', Reserved: 'sky', Unavailable: 'rose' };
+            function selectDay(cell) {
+                days.forEach(d => d.classList.remove('sel'));
+                cell.classList.add('sel');
+                const date = cell.dataset.date;
+                title.textContent = new Date(date + 'T00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+                list.replaceChildren();
+                const items = Object.entries(schedulesData).filter(([id, s]) => s.date === date);
+                if (!items.length) {
+                    const p = document.createElement('p');
+                    p.className = 'mu';
+                    p.textContent = 'No slots on this day.';
+                    list.appendChild(p);
+                    return;
+                }
+                items.forEach(([id, s]) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'day-item';
+                    const left = document.createElement('div');
+                    const time = document.createElement('b');
+                    time.textContent = s.time;
+                    left.appendChild(time);
+                    if (s.student && s.student !== 'N/A') {
+                        const who = document.createElement('small');
+                        who.textContent = s.student;
+                        left.appendChild(who);
+                    }
+                    const badge = document.createElement('span');
+                    badge.className = 'badge tone ' + (tones[s.status] || 'slate');
+                    badge.textContent = s.status;
+                    btn.append(left, badge);
+                    btn.addEventListener('click', () => showPopup(id));
+                    list.appendChild(btn);
+                });
+            }
+            days.forEach(d => d.addEventListener('click', () => {
+                if (window.matchMedia('(max-width: 640px)').matches) selectDay(d);
+            }));
+            const todayStr = {{ today_date | string | tojson }};
+            const start = document.querySelector('.cal-day[data-date="' + todayStr + '"]')
+                || Array.from(days).find(d => d.querySelector('.dot'))
+                || days[0];
+            selectDay(start);
+        })();
+    </script>
+    <script>
+      (function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeCheckbox = document.getElementById('theme');
+        const root = document.documentElement;
+        if (!themeToggle || !themeCheckbox) return;
+        const saved = localStorage.getItem('theme') || 'light';
+        themeCheckbox.checked = saved === 'light';
+        themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', function() {
+          themeCheckbox.checked = !themeCheckbox.checked;
+          const theme = themeCheckbox.checked ? 'light' : 'dark';
+          root.setAttribute('data-theme', theme);
+          localStorage.setItem('theme', theme);
+          themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Error - CVSU ACS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="card center" style="max-width: 24rem; margin: 6rem auto;">
+        <h1 class="hero">500</h1>
+        <p class="lg t2">Internal Server Error</p>
+        <p>Something went wrong on our end. Please try again later.</p>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-p w mt-1">Return to Login</a>
+    </main>
+</body>
+</html>

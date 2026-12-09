@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Appointments — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n on" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Appointments</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <section class="v">
+            <div class="card">
+              <h2 class="lg">Appointment Management</h2>
+              <p class="mu">View and manage appointments assigned to your slots.</p>
+
+              <!-- Status Filter Tabs -->
+              <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem;">
+                {% for status in ['All', 'Pending', 'Approved', 'Rejected', 'Completed', 'Cancelled'] %}
+                <a href="{{ url_for('officer.appointments', status=status) }}"
+                   class="btn btn-s {% if status_filter == status %}btn-active{% endif %}"
+                   style="{% if status_filter == status %}background: var(--pri); color: white;{% endif %}">
+                  {{ status }}
+                </a>
+                {% endfor %}
+              </div>
+
+              <!-- Appointments Table -->
+              <div class="tw" style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                  <thead>
+                    <tr style="border-bottom: 1px solid var(--bdr);">
+                      <th style="padding: 10px;">Student Name</th>
+                      <th style="padding: 10px;">Student Number</th>
+                      <th style="padding: 10px;">Date & Time</th>
+                      <th style="padding: 10px;">Category</th>
+                      <th style="padding: 10px;">Priority</th>
+                      <th style="padding: 10px;">Concern Details</th>
+                      <th style="padding: 10px;">Status</th>
+                      <th style="padding: 10px;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for appt in appointments %}
+                    <tr style="border-bottom: 1px solid var(--bdr);">
+                      <td style="padding: 10px;" data-label="Student Name">
+                        {% if appt.student %}
+                          <strong>{{ appt.student.first_name }} {{ appt.student.last_name }}</strong>
+                        {% else %}
+                          N/A
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Student Number">
+                        {% if appt.student %}
+                          <span class="xs mu">{{ appt.student.student_number }}</span>
+                        {% else %}
+                          N/A
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Date & Time">
+                        {% if appt.schedule %}
+                          {{ appt.schedule.start_time|format_date }}<br>
+                          {{ appt.schedule.start_time|format_time_range(appt.schedule.end_time) }}
+                        {% else %}
+                          N/A
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Category">{{ appt.category }}</td>
+                      <td style="padding: 10px;" data-label="Priority">
+                        {% if appt.priority == 'High' %}
+                        <span class="badge tone rose">{{ appt.priority }}</span>
+                        {% elif appt.priority == 'Medium' %}
+                        <span class="badge tone amber">{{ appt.priority }}</span>
+                        {% else %}
+                        <span class="badge tone sky">{{ appt.priority }}</span>
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px; max-width: 200px; word-break: break-word;" data-label="Concern Details">
+                        {{ appt.concern_details }}
+                        {% if appt.needs_rescheduling %}
+                        <div style="color: #dc3545; font-size: 0.75rem; font-weight: bold; margin-top: 5px;">Needs rescheduling</div>
+                        {% endif %}
+                        {% if appt.remarks %}
+                        <div style="font-size: 0.8rem; margin-top: 5px;">
+                          <strong style="display: block;">Remarks:</strong>
+                          {{ appt.remarks }}
+                        </div>
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Status">
+                        {% if appt.status == 'Pending' %}
+                        <span class="badge tone amber">{{ appt.status }}</span>
+                        {% elif appt.status == 'Approved' %}
+                        <span class="badge tone emerald">{{ appt.status }}</span>
+                        {% elif appt.status == 'Rejected' %}
+                        <span class="badge tone rose">{{ appt.status }}</span>
+                        {% elif appt.status == 'Completed' %}
+                        <span class="badge tone sky">{{ appt.status }}</span>
+                        {% else %}
+                        <span class="badge tone slate">{{ appt.status }}</span>
+                        {% endif %}
+                      </td>
+                      <td style="padding: 10px;" data-label="Actions">
+                        {% if appt.status == 'Pending' %}
+                        <div style="display: flex; gap: 5px;">
+                          <button class="btn btn-s" style="background: var(--pri); color: white;" onclick="openActionModal('{{ appt.id }}', 'Approve')">Approve</button>
+                          <button class="btn btn-s" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;" onclick="openActionModal('{{ appt.id }}', 'Reject')">Reject</button>
+                        </div>
+                        {% elif appt.status == 'Approved' %}
+                        <div style="display: flex; gap: 5px;">
+                            <button class="btn btn-s" style="background: rgba(40, 167, 69, 0.1); color: #28a745;" onclick="openActionModal('{{ appt.id }}', 'Complete')">Complete</button>
+                            {% if appt.needs_rescheduling %}
+                            <button class="btn btn-s" style="background: var(--pri); color: white;" onclick="openRescheduleModal('{{ appt.id }}')">Reschedule</button>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="mu xs">No actions</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                      <td colspan="8" style="padding: 20px; text-align: center;" class="mu">No appointments found for this filter.</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Flash Messages -->
+              {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                  {% for category, message in messages %}
+                    <div style="margin-top: 1rem; padding: 10px; border-radius: 4px; background: {% if category == 'success' %}rgba(40, 167, 69, 0.1); color: #28a745;{% else %}rgba(220, 53, 69, 0.1); color: #dc3545;{% endif %}">
+                      {{ message }}
+                    </div>
+                  {% endfor %}
+                {% endif %}
+              {% endwith %}
+
+              <!-- Action Modal -->
+              <div id="actionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div class="card" style="width: 450px; padding: 20px;">
+                  <h3 class="t" id="modalHeading">Process Appointment</h3>
+                  <p class="mu xs" style="margin-bottom: 15px;">Add optional remarks for the student.</p>
+
+                  <form method="POST" action="{{ url_for('officer.action_appointment') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="appointment_id" id="modal_appointment_id">
+                    <input type="hidden" name="action" id="modal_action">
+
+                    <div style="margin-bottom: 15px;">
+                      <label style="display: block; margin-bottom: 5px;">Remarks (Optional):</label>
+                      <textarea name="remarks" rows="3" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr); background: var(--bg);" placeholder="Enter any notes or remarks..."></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                      <button type="button" class="btn btn-s" onclick="closeActionModal()">Cancel</button>
+                      <button type="submit" id="modalSubmitBtn" class="btn btn-s" style="background: var(--pri); color: white;">Confirm</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Reschedule Modal -->
+              <div id="rescheduleModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div class="card" style="width: 450px; max-width: calc(100vw - 2rem); padding: 20px;">
+                  <h3 class="t">Reschedule Appointment</h3>
+                  <p class="mu xs" style="margin-bottom: 15px;">Move this appointment to one of your open slots. The old slot stays Unavailable.</p>
+
+                  <form method="POST" action="{{ url_for('officer.reschedule_appointment') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="appointment_id" id="reschedule_appointment_id">
+
+                    <div style="margin-bottom: 15px;">
+                      <label style="display: block; margin-bottom: 5px;">New slot:</label>
+                      {% if officer_available_slots %}
+                      <select name="new_schedule_id" class="input" required style="width: 100%; padding: 10px;">
+                        <option value="" disabled selected>Choose a slot</option>
+                        {% for slot in officer_available_slots %}
+                        <option value="{{ slot.id }}">{{ slot.start_time.strftime('%a, %b %d · %I:%M %p') }} – {{ slot.end_time.strftime('%I:%M %p') }}</option>
+                        {% endfor %}
+                      </select>
+                      {% else %}
+                      <p class="mu xs">You have no open future slots. Create one in Schedule first.</p>
+                      {% endif %}
+                    </div>
+
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                      <button type="button" class="btn btn-s" onclick="closeRescheduleModal()">Cancel</button>
+                      <button type="submit" class="btn btn-s" style="background: var(--pri); color: white;" {% if not officer_available_slots %}disabled{% endif %}>Confirm Reschedule</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <script>
+                function openActionModal(id, action) {
+                    document.getElementById('modal_appointment_id').value = id;
+                    document.getElementById('modal_action').value = action;
+                    document.getElementById('modalHeading').textContent = action + ' Appointment';
+                    let btn = document.getElementById('modalSubmitBtn');
+                    btn.textContent = 'Confirm ' + action;
+                    if (action === 'Reject') {
+                        btn.style.background = 'rgba(220, 53, 69, 0.1)';
+                        btn.style.color = '#dc3545';
+                    } else if (action === 'Complete') {
+                        btn.style.background = 'rgba(40, 167, 69, 0.1)';
+                        btn.style.color = '#28a745';
+                    } else {
+                        btn.style.background = 'var(--pri)';
+                        btn.style.color = 'white';
+                    }
+                    document.getElementById('actionModal').style.display = 'flex';
+                }
+                function closeActionModal() {
+                    document.getElementById('actionModal').style.display = 'none';
+                }
+                function openRescheduleModal(id) {
+                    document.getElementById('reschedule_appointment_id').value = id;
+                    document.getElementById('rescheduleModal').style.display = 'flex';
+                }
+                function closeRescheduleModal() {
+                    document.getElementById('rescheduleModal').style.display = 'none';
+                }
+                window.onclick = function(event) {
+                    let modal = document.getElementById('actionModal');
+                    let rModal = document.getElementById('rescheduleModal');
+                    if (event.target == modal) {
+                        closeActionModal();
+                    }
+                    if (event.target == rModal) {
+                        closeRescheduleModal();
+                    }
+                }
+              </script>
+
+              <!-- Pagination Controls -->
+              {% if pagination and pagination.pages > 1 %}
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                <div>
+                  <p class="xs mu">Showing page {{ pagination.page }} of {{ pagination.pages }} (Total: {{ pagination.total }} appointments)</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  {% if pagination.has_prev %}
+                  <a class="btn btn-s" href="{{ url_for('officer.appointments', status=status_filter, page=pagination.prev_num) }}">Previous</a>
+                  {% endif %}
+                  {% if pagination.has_next %}
+                  <a class="btn btn-s" href="{{ url_for('officer.appointments', status=status_filter, page=pagination.next_num) }}">Next</a>
+                {% endif %}
+                </div>
+              </div>
+              {% endif %}
+
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

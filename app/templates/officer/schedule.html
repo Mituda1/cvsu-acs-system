@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>Officer Schedule — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<style>
+  .sched-form {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1rem !important;
+    align-items: end;
+    margin-top: 1rem;
+  }
+  .sched-form > div { min-width: 0; }
+  .sched-form label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--tx2);
+    margin-bottom: 0.375rem;
+  }
+  .sched-form .input {
+    display: block;
+    width: 100% !important;
+    min-height: 2.75rem;
+  }
+  .sched-form button[type="submit"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-width: 10rem;
+  }
+  @media (max-width: 640px) {
+    .sched-form button[type="submit"] {
+      justify-self: stretch;
+      width: 100%;
+    }
+  }
+
+  .slot-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem !important;
+  }
+  .slot-actions form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0;
+  }
+  .slot-actions .input {
+    min-width: 0;
+    margin-right: 0 !important;
+    padding: 0.5rem 0.75rem !important;
+  }
+  @media (max-width: 640px) {
+    .tw td:has(.slot-actions form) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+    .tw td:has(.slot-actions form)::before {
+      flex: none;
+    }
+    .slot-actions {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+    .slot-actions > button,
+    .slot-actions form button {
+      width: 100%;
+    }
+    .slot-actions form {
+      display: block;
+    }
+    .slot-actions .mu-form {
+      grid-column: 1 / -1;
+      order: 3;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .slot-actions .mu-form button {
+      width: auto;
+    }
+    .slot-actions .input {
+      width: 100%;
+    }
+    .slot-actions > form:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="officer">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('officer.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('officer.appointments') }}">Appointments</a>
+          <a class="n on" href="{{ url_for('officer.schedule') }}">Schedule</a>
+          <a class="n" href="{{ url_for('officer.calendar_view') }}">Calendar</a>
+          <a class="n" href="{{ url_for('officer.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('officer.activities') }}">Activities</a>
+          <a class="n" href="{{ url_for('officer.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ display_name }}</b>
+            <p class="xs mu">Role: Officer</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Officer Schedule</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <section class="v">
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <h2 class="lg">Create New Slot</h2>
+              <form method="POST" action="{{ url_for('officer.schedule') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;" class="sched-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <!-- existing form inputs -->
+                <div>
+                  <label>Date</label>
+                  <input type="date" name="date" required class="input" style="padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                </div>
+                <div>
+                  <label>Start Time</label>
+                  <input type="time" name="start_time" required class="input" style="padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                </div>
+                <div>
+                  <label>End Time</label>
+                  <input type="time" name="end_time" required class="input" style="padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                </div>
+                <button type="submit" class="btn btn-s" style="background: var(--pri); color: white;">Create Slot</button>
+              </form>
+
+              <h2 class="lg" style="margin-top: 2rem;">Mark Day Unavailable</h2>
+              <form method="POST" action="{{ url_for('officer.mark_day_unavailable') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;" class="sched-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div>
+                      <label>Date</label>
+                      <input type="date" name="date" required class="input" style="padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                  </div>
+                  <div>
+                      <label>Reason (Optional)</label>
+                      <input type="text" name="reason" class="input" style="padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                  </div>
+                  <button type="submit" class="btn btn-s" style="background: var(--pri); color: white;" onclick="return confirm('Mark all slots on this date as unavailable?')">Mark Unavailable</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2 class="lg">Manage Slots</h2>
+              <div class="tw" style="overflow-x: auto; margin-top: 1rem;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--bdr);">
+                    <th style="padding: 10px;">Date & Time</th>
+                    <th style="padding: 10px;">Status</th>
+                    <th style="padding: 10px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for slot in pagination.items %}
+                  <tr style="border-bottom: 1px solid var(--bdr);">
+                    <td style="padding: 10px;" data-label="Date & Time">
+                      {{ slot.start_time.strftime('%A, %B %d, %Y') }}<br>
+                      {{ slot.start_time.strftime('%I:%M %p') }} – {{ slot.end_time.strftime('%I:%M %p') }}
+                    </td>
+                    <td style="padding: 10px;" data-label="Status">
+                      <span class="badge tone {% if slot.status == 'Available' %}emerald{% elif slot.status == 'Reserved' %}sky{% elif slot.status == 'Unavailable' %}rose{% else %}slate{% endif %}">{{ slot.status }}</span>
+                    </td>
+                    <td style="padding: 10px;" data-label="Actions">
+                      <div class="slot-actions" style="display: flex; gap: 5px;">
+                      {% if slot.status == 'Available' %}
+                      <button type="button" class="btn btn-s" style="background: rgba(0, 123, 255, 0.1); color: #007bff;" onclick="openEditModal('{{ slot.id }}', '{{ slot.start_time.strftime('%Y-%m-%d') }}', '{{ slot.start_time.strftime('%H:%M') }}', '{{ slot.end_time.strftime('%H:%M') }}')">Edit</button>
+                      <form class="mu-form" method="POST" action="{{ url_for('officer.mark_unavailable', id=slot.id) }}" onsubmit="return confirm('Mark this slot as unavailable?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="reason" placeholder="Reason (Optional)" class="input" style="padding: 5px; margin-right: 5px;">
+                        <button type="submit" class="btn btn-s" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;">Mark Unavailable</button>
+                      </form>
+                      <form method="POST" action="{{ url_for('officer.delete_schedule', id=slot.id) }}" onsubmit="return confirm('Delete this slot?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-s" style="background: rgba(220, 53, 69, 0.1); color: #dc3545;">Delete</button>
+                      </form>
+                      {% elif slot.status == 'Unavailable' %}
+                      <form method="POST" action="{{ url_for('officer.mark_available', id=slot.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-s" style="background: rgba(40, 167, 69, 0.1); color: #28a745;">Mark Available</button>
+                      </form>
+                      {% else %}
+                      <span class="mu xs">No actions</span>
+                      {% endif %}
+                      </div>
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="3" style="padding: 20px; text-align: center;" class="mu">No slots created.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination Controls -->
+              {% if pagination and pagination.pages > 1 %}
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                <div>
+                  <p class="xs mu">Showing page {{ pagination.page }} of {{ pagination.pages }} (Total: {{ pagination.total }} slots)</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  {% if pagination.has_prev %}
+                  <a class="btn btn-s" href="{{ url_for('officer.schedule', page=pagination.prev_num) }}">Previous</a>
+                  {% endif %}
+                  {% if pagination.has_next %}
+                  <a class="btn btn-s" href="{{ url_for('officer.schedule', page=pagination.next_num) }}">Next</a>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Edit Modal -->
+              <div id="editModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div class="card" style="width: 400px; padding: 20px;">
+                  <h3 class="t">Edit Slot</h3>
+                  <form method="POST" id="editForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div style="margin-bottom: 10px;">
+                      <label>Date</label>
+                      <input type="date" name="date" id="edit_date" required class="input" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                      <label>Start Time</label>
+                      <input type="time" name="start_time" id="edit_start" required class="input" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                      <label>End Time</label>
+                      <input type="time" name="end_time" id="edit_end" required class="input" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--bdr);">
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                      <button type="submit" class="btn btn-s" style="background: var(--pri); color: white;">Save Changes</button>
+                      <button type="button" class="btn btn-s" onclick="document.getElementById('editModal').style.display='none'">Cancel</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <script>
+                function openEditModal(id, date, start, end) {
+                  document.getElementById('editForm').action = "{{ url_for('officer.edit_schedule', id=0) }}".replace('/0', '/' + id);
+                  document.getElementById('edit_date').value = date;
+                  document.getElementById('edit_start').value = start;
+                  document.getElementById('edit_end').value = end;
+                  document.getElementById('editModal').style.display = 'flex';
+                }
+              </script>
+
+              <!-- Flash Messages -->
+              {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                  {% for category, message in messages %}
+                    <div style="margin-top: 1rem; padding: 10px; border-radius: 4px; background: {% if category == 'success' %}rgba(40, 167, 69, 0.1); color: #28a745;{% else %}rgba(220, 53, 69, 0.1); color: #dc3545;{% endif %}">
+                      {{ message }}
+                    </div>
+                  {% endfor %}
+                {% endif %}
+              {% endwith %}
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

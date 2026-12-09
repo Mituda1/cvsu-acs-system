@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        try {
+          const theme = localStorage.getItem('theme') || 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+    <title>My Profile — CvSU Bacoor ACS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  </head>
+  <body>
+    <input type="checkbox" id="theme" hidden />
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="app" id="student">
+      <aside class="side" id="sidebar">
+        <div class="brand">
+          <b>CvSU Bacoor ACS</b>
+          <p class="xs mu">CS Enrollment Assistance</p>
+        </div>
+        <nav>
+          <a class="n" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+          <a class="n" href="{{ url_for('student.schedule') }}">Book Consultation</a>
+          <a class="n" href="{{ url_for('student.appointments') }}">My Appointments</a>
+          <a class="n" href="{{ url_for('student.announcements') }}">Announcements</a>
+          <a class="n" href="{{ url_for('student.activities') }}">Activities</a>
+          <a class="n on" href="{{ url_for('student.profile') }}">Profile</a>
+        </nav>
+        <div class="who">
+          <div>
+            <b>{{ username }}</b>
+            <p class="xs mu">Role: Student</p>
+          </div>
+          <a class="btn btn-s" href="{{ url_for('auth.logout') }}">Sign Out</a>
+        </div>
+      </aside>
+      <div class="body">
+        <header class="top">
+          <button id="menu-btn" class="mob" type="button" aria-label="Menu">☰</button>
+          <h1 class="t">Profile</h1>
+          <div class="tools">
+            <button type="button" id="theme-toggle" class="btn btn-s" aria-label="Toggle theme" style="padding: 0.5rem; min-height: 2.375rem; min-width: 2.375rem; font-size: 1rem;">☀️</button>
+            <a class="btn btn-s mob" href="{{ url_for('auth.logout') }}">Sign Out</a>
+          </div>
+        </header>
+        <script>
+          (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeCheckbox = document.getElementById('theme');
+            const root = document.documentElement;
+            if (!themeToggle || !themeCheckbox) return;
+            const saved = localStorage.getItem('theme') || 'light';
+            themeCheckbox.checked = saved === 'light';
+            themeToggle.textContent = saved === 'light' ? '☀️' : '🌙';
+            themeToggle.addEventListener('click', function() {
+              themeCheckbox.checked = !themeCheckbox.checked;
+              const theme = themeCheckbox.checked ? 'light' : 'dark';
+              root.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              themeToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+            });
+          })();
+        </script>
+        <main>
+          <style>
+            .pf-card { padding: 0; overflow: hidden; }
+            .pf-card > * + * { margin-top: 0; }
+            .pf-hero { display: flex; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, var(--nb), transparent 70%); border-bottom: 1px solid var(--bd); }
+            .pf-avatar { flex: none; width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; font: 700 1.375rem "Plus Jakarta Sans", sans-serif; color: #020617; background: var(--ac); box-shadow: 0 0 0 4px var(--nb); }
+            .pf-id { min-width: 0; }
+            .pf-id h2 { font-size: 1.25rem; line-height: 1.25; }
+            .pf-id p { margin: 0.125rem 0 0.5rem; }
+            .pf-id .row { gap: 0.375rem; }
+            .pf-rows { padding: 0.5rem 1.5rem; }
+            .pf-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.875rem 0; border-bottom: 1px solid var(--bd); }
+            .pf-row:last-child { border-bottom: 0; }
+            .pf-row > div { min-width: 0; }
+            .pf-row b { display: block; margin-top: 0.125rem; overflow-wrap: anywhere; }
+            .f2x { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+            @media (max-width: 640px) { .pf-hero { padding: 1.25rem; } .pf-rows { padding: 0.25rem 1.25rem; } .dlg-actions .btn { flex: 1; } }
+          </style>
+          <section class="v nw">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for category, message in messages %}
+                <div class="badge tone {% if category == 'success' %}emerald{% else %}rose{% endif %} flash">{{ message }}</div>
+              {% endfor %}
+            {% endwith %}
+
+            {% if student %}
+            <div class="card pf-card">
+              <div class="pf-hero">
+                <div class="pf-avatar">{{ ((student.first_name or username)[0] ~ ((student.last_name or '')[:1])) | upper }}</div>
+                <div class="pf-id">
+                  <h2>{{ student.first_name }} {% if user.middle_name %}{{ user.middle_name[0] }}. {% endif %}{{ student.last_name }}</h2>
+                  <p class="mu">@{{ user.username }}</p>
+                  <div class="row">
+                    {% if student.year_level %}<span class="badge tone emerald">{{ student.year_level }}</span>{% endif %}
+                    {% if student.student_status %}<span class="badge tone sky">{{ student.student_status }}</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="pf-rows">
+                <div class="pf-row">
+                  <div><p class="xs mu">Full name</p><b>{{ student.first_name }} {{ user.middle_name or '' }} {{ student.last_name }}</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-name">Edit</button>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Student number</p><b class="m">{{ student.student_number or 'Not set' }}</b></div>
+                  <span class="xs mu">🔒 Fixed</span>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Email</p><b>{{ student.email or 'Not set' }}</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-email">Edit</button>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Year level · Status</p><b>{{ student.year_level or 'Not set' }} · {{ student.student_status or 'Not set' }}</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-academic">Edit</button>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Username</p><b class="m">{{ user.username }}</b></div>
+                  <span class="xs mu">🔒 Fixed</span>
+                </div>
+                <div class="pf-row">
+                  <div><p class="xs mu">Password</p><b>••••••••</b></div>
+                  <button type="button" class="btn btn-s" data-open="dlg-password">Change</button>
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <div class="empty">Student record not found.</div>
+            {% endif %}
+          </section>
+        </main>
+{% if student %}
+        <dialog id="dlg-name" class="dlg">
+          <form method="POST" action="{{ url_for('student.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="name">
+            <h3>Edit name</h3>
+            <label class="l">First name
+              <input class="in" type="text" name="first_name" required maxlength="80" value="{{ student.first_name or '' }}">
+            </label>
+            <label class="l">Middle name (optional)
+              <input class="in" type="text" name="middle_name" maxlength="50" value="{{ user.middle_name or '' }}">
+            </label>
+            <label class="l">Last name
+              <input class="in" type="text" name="last_name" required maxlength="80" value="{{ student.last_name or '' }}">
+            </label>
+            <div class="dlg-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Save</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="dlg-email" class="dlg">
+          <form method="POST" action="{{ url_for('student.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="email">
+            <h3>Edit email</h3>
+            <label class="l">Email
+              <input class="in" type="email" name="email" required maxlength="120" value="{{ student.email or '' }}">
+            </label>
+            <div class="dlg-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Save</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="dlg-academic" class="dlg">
+          <form method="POST" action="{{ url_for('student.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="academic">
+            <h3>Edit year level and status</h3>
+            <div class="f2x">
+              <label class="l">Year level
+                <select class="in" name="year_level" required>
+                <option value="1st Year" {% if student.year_level == '1st Year' %}selected{% endif %}>1st Year</option>
+                <option value="2nd Year" {% if student.year_level == '2nd Year' %}selected{% endif %}>2nd Year</option>
+                <option value="3rd Year" {% if student.year_level == '3rd Year' %}selected{% endif %}>3rd Year</option>
+                <option value="4th Year" {% if student.year_level == '4th Year' %}selected{% endif %}>4th Year</option>
+                <option value="Irregular" {% if student.year_level == 'Irregular' %}selected{% endif %}>Irregular</option>
+                </select>
+              </label>
+              <label class="l">Status
+                <select class="in" name="student_status" required>
+                <option value="Regular" {% if student.student_status == 'Regular' %}selected{% endif %}>Regular</option>
+                <option value="Irregular" {% if student.student_status == 'Irregular' %}selected{% endif %}>Irregular</option>
+                <option value="Transferee" {% if student.student_status == 'Transferee' %}selected{% endif %}>Transferee</option>
+                <option value="Shiftee" {% if student.student_status == 'Shiftee' %}selected{% endif %}>Shiftee</option>
+                <option value="Returnee" {% if student.student_status == 'Returnee' %}selected{% endif %}>Returnee</option>
+                </select>
+              </label>
+            </div>
+            <div class="dlg-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Save</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="dlg-password" class="dlg">
+          <form method="POST" action="{{ url_for('student.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="password">
+            <h3>Change password</h3>
+            <p class="mu" style="margin-top: -0.625rem;">Use at least 8 characters.</p>
+            <label class="l">Current password
+              <input class="in" type="password" name="current_password" required autocomplete="current-password">
+            </label>
+            <label class="l">New password
+              <input class="in" type="password" name="new_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <label class="l">Confirm new password
+              <input class="in" type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+            </label>
+            <div class="dlg-actions">
+              <button type="button" class="btn btn-s" data-close>Cancel</button>
+              <button type="submit" class="btn btn-p">Change password</button>
+            </div>
+          </form>
+        </dialog>
+{% endif %}
+      </div>
+    </div>
+    <script>
+      document.querySelectorAll('[data-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var d = document.getElementById(btn.dataset.open);
+          if (btn.dataset.fill) {
+            var f = JSON.parse(btn.dataset.fill);
+            Object.keys(f).forEach(function (k) {
+              d.querySelectorAll('[data-f="' + k + '"]').forEach(function (el) {
+                if ('value' in el && el.tagName !== 'BUTTON') { el.value = f[k]; } else { el.textContent = f[k]; }
+              });
+            });
+          }
+          d.showModal();
+        });
+      });
+      document.querySelectorAll('dialog.dlg').forEach(function (d) {
+        d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
+        d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      });
+    </script>
+  </body>
+</html>
