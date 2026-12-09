@@ -1,6 +1,6 @@
 # CvSU Bacoor ACS Appointment System
 
-A web app for our org, the Association of Computer Studies (ACS) at CvSU Bacoor City Campus. Students can book enrollment advising with ACS officers online instead of lining up or messaging officers one by one, and officers can manage their schedules and appointments in one place.
+A web app for ACS org, the Association of Computer Studies (ACS) at CvSU Bacoor City Campus. Students can book enrollment advising with ACS officers online instead of lining up or messaging officers one by one, and officers can manage their schedules and appointments in one place.
 
 It only covers pre-enrollment advising, checklist verification and inquiries. It doesn't do official enrollment, tuition or grades.
 
@@ -77,7 +77,7 @@ init_db.py         creates the database and demo officers
 run.py             starts the app
 ```
 
-## Things I'd add next
+## Things we'd add next
 
 - Email or SMS reminders before an appointment
 - A real production setup (proper web server, HTTPS, database backups)
@@ -85,4 +85,6 @@ run.py             starts the app
 - An admin page for managing officer accounts
 
 ## Notes
+
+This is a school project that we have made.
 
