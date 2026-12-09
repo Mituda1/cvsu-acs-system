@@ -40,11 +40,6 @@
         <h2>Welcome back</h2>
         <p class="mu">Sign in with your Student or ACS Officer account.</p>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for category, message in messages %}
-            <div class="badge tone {% if category == 'success' %}emerald{% elif category == 'info' %}sky{% else %}rose{% endif %} flash">{{ message }}</div>
-          {% endfor %}
-        {% endwith %}
 
         <form method="POST" class="auth-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -59,6 +54,12 @@
           </label>
           <button class="btn btn-p w auth-submit" type="submit">Sign in</button>
         </form>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="badge tone {% if category == 'success' %}emerald{% elif category == 'info' %}sky{% else %}rose{% endif %} flash">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
 
         <p class="auth-alt">New CS student? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>
       </section>

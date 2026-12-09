@@ -423,16 +423,19 @@ def profile():
                 student.email = email
                 db.session.commit()
                 flash('Email updated.', 'success')
-        elif action == 'academic':
-            year_level = request.form.get('year_level')
-            student_status = request.form.get('student_status')
-            if year_level not in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular'] or student_status not in ['Regular', 'Irregular', 'Transferee', 'Shiftee', 'Returnee']:
-                flash('Please choose a valid year level and status.', 'danger')
+        elif action == 'username':
+            new_username = request.form.get('username', '').strip()
+            if not re.fullmatch(r'[A-Za-z0-9._-]{3,80}', new_username):
+                flash('Username must be 3-80 characters: letters, numbers, dot, dash or underscore.', 'danger')
+            elif new_username == user.username:
+                flash('That is already your username.', 'danger')
+            elif User.query.filter(User.username == new_username, User.id != user.id).first():
+                flash('That username is already taken.', 'danger')
             else:
-                student.year_level = year_level
-                student.student_status = student_status
+                user.username = new_username
                 db.session.commit()
-                flash('Year level and status updated.', 'success')
+                session['username'] = new_username
+                flash('Username updated. Use it the next time you sign in.', 'success')
         elif action == 'password':
             current = request.form.get('current_password', '')
             new = request.form.get('new_password', '')

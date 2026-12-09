@@ -121,11 +121,11 @@
                 </div>
                 <div class="pf-row">
                   <div><p class="xs mu">Year level · Status</p><b>{{ student.year_level or 'Not set' }} · {{ student.student_status or 'Not set' }}</b></div>
-                  <button type="button" class="btn btn-s" data-open="dlg-academic">Edit</button>
+                  <span class="xs mu">🔒 Fixed</span>
                 </div>
                 <div class="pf-row">
                   <div><p class="xs mu">Username</p><b class="m">{{ user.username }}</b></div>
-                  <span class="xs mu">🔒 Fixed</span>
+                  <button type="button" class="btn btn-s" data-open="dlg-username">Edit</button>
                 </div>
                 <div class="pf-row">
                   <div><p class="xs mu">Password</p><b>••••••••</b></div>
@@ -173,31 +173,15 @@
             </div>
           </form>
         </dialog>
-        <dialog id="dlg-academic" class="dlg">
+        <dialog id="dlg-username" class="dlg">
           <form method="POST" action="{{ url_for('student.profile') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="action" value="academic">
-            <h3>Edit year level and status</h3>
-            <div class="f2x">
-              <label class="l">Year level
-                <select class="in" name="year_level" required>
-                <option value="1st Year" {% if student.year_level == '1st Year' %}selected{% endif %}>1st Year</option>
-                <option value="2nd Year" {% if student.year_level == '2nd Year' %}selected{% endif %}>2nd Year</option>
-                <option value="3rd Year" {% if student.year_level == '3rd Year' %}selected{% endif %}>3rd Year</option>
-                <option value="4th Year" {% if student.year_level == '4th Year' %}selected{% endif %}>4th Year</option>
-                <option value="Irregular" {% if student.year_level == 'Irregular' %}selected{% endif %}>Irregular</option>
-                </select>
-              </label>
-              <label class="l">Status
-                <select class="in" name="student_status" required>
-                <option value="Regular" {% if student.student_status == 'Regular' %}selected{% endif %}>Regular</option>
-                <option value="Irregular" {% if student.student_status == 'Irregular' %}selected{% endif %}>Irregular</option>
-                <option value="Transferee" {% if student.student_status == 'Transferee' %}selected{% endif %}>Transferee</option>
-                <option value="Shiftee" {% if student.student_status == 'Shiftee' %}selected{% endif %}>Shiftee</option>
-                <option value="Returnee" {% if student.student_status == 'Returnee' %}selected{% endif %}>Returnee</option>
-                </select>
-              </label>
-            </div>
+            <input type="hidden" name="action" value="username">
+            <h3>Edit username</h3>
+            <p class="mu" style="margin-top: -0.625rem;">You will use this to sign in. Letters, numbers, dot, dash or underscore only.</p>
+            <label class="l">Username
+              <input class="in" type="text" name="username" required minlength="3" maxlength="80" pattern="[A-Za-z0-9._\-]+" autocomplete="username" value="{{ user.username }}">
+            </label>
             <div class="dlg-actions">
               <button type="button" class="btn btn-s" data-close>Cancel</button>
               <button type="submit" class="btn btn-p">Save</button>

@@ -1471,3 +1471,20 @@ a.row-item:hover {
     align-self: center;
   }
 }
+
+/* ===== Tidy: centered empty lists, sign out only in the menu ===== */
+.tw td[colspan] {
+  text-align: center !important;
+}
+@media (max-width: 640px) {
+  .tw td[colspan] {
+    display: block;
+    padding: 1rem 0 !important;
+  }
+  .tw td[colspan]::before {
+    content: none;
+  }
+}
+.top .tools a[href$="/auth/logout"] {
+  display: none !important;
+}
