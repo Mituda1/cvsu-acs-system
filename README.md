@@ -86,4 +86,3 @@ run.py             starts the app
 
 ## Notes
 
-I used AI tools (Claude) to help with design ideas, debugging and testing while building this, and checked each change myself.
